@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simon degli Elfi</title>
+<style>
+  body { background: #0f172a; color: #fff; font-family: sans-serif; text-align: center; margin: 0; overflow: hidden; touch-action: manipulation; }
+  #snow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+  .grid { display: grid; grid-template-columns: repeat(2, 120px); gap: 15px; justify-content: center; margin: 20px auto; }
+  .elf { width: 120px; height: 120px; border-radius: 20px; border: none; cursor: pointer; opacity: 0.6; transition: 0.1s; font-size: 2rem; }
+  .elf.active, .elf:active { opacity: 1; transform: scale(0.95); filter: brightness(1.3); }
+  #e0 { background: #ef4444; }
+  #e1 { background: #22c55e; }
+  #e2 { background: #3b82f6; }
+  #e3 { background: #eab308; }
+  button.btn { padding: 10px 20px; font-size: 1rem; background: #ec4899; color: white; border: none; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<h1>Simon degli Elfi 🧝</h1>
+<div>Livello: <span id="lvl">0</span> | Punteggio: <span id="score">0</span></div>
+<div class="grid">
+  <button class="elf" id="e0" onclick="clickElf(0)"></button>
+  <button class="elf" id="e1" onclick="clickElf(1)"></button>
+  <button class="elf" id="e2" onclick="clickElf(2)"></button>
+  <button class="elf" id="e3" onclick="clickElf(3)"></button>
+</div>
+<button class="btn" id="startBtn" onclick="startGame()">Avvio</button>
+<script>
+  const canvas = document.getElementById('snow'), ctx = canvas.getContext('2d');
+  let w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight;
+  const flakes = Array.from({length: 50}, () => ({x: Math.random()*w, y: Math.random()*h, r: Math.random()*3+1, d: Math.random()*1}));
+  function drawSnow() {
+    ctx.clearRect(0,0,w,h); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath();
+    flakes.forEach(f => { ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2, true); });
+    ctx.fill();
+    flakes.forEach(f => { f.y += f.d + 0.5; if(f.y > h) f.y = 0; });
+    requestAnimationFrame(drawSnow);
+  }
+  drawSnow();
+  let seq = [], playerSeq = [], level = 0, score = 0, canClick = false;
+  const elfs = [document.getElementById('e0'), document.getElementById('e1'), document.getElementById('e2'), document.getElementById('e3')];
+  function startGame() {
+    seq = []; playerSeq = []; level = 0; score = 0;
+    document.getElementById('startBtn').innerText = 'Riavvio';
+    nextLevel();
+  }
+  function nextLevel() {
+    level++; playerSeq = [];
+    document.getElementById('lvl').innerText = level;
+    document.getElementById('score').innerText = score;
+    seq.push(Math.floor(Math.random() * 4));
+    playSeq();
+  }
+  function playSeq() {
+    canClick = false;
+    let i = 0;
+    let interval = setInterval(() => {
+      if(i >= seq.length) { clearInterval(interval); canClick = true; return; }
+      flash(seq[i]);
+      i++;
+    }, 600 - Math.min(level * 20, 300));
+  }
+  function flash(idx) {
+    elfs[idx].classList.add('active');
+    setTimeout(() => elfs[idx].classList.remove('active'), 300);
+  }
+  function clickElf(idx) {
+    if(!canClick) return;
+    flash(idx);
+    playerSeq.push(idx);
+    let currentIdx = playerSeq.length - 1;
+    if(playerSeq[currentIdx] !== seq[currentIdx]) {
+      alert('Game Over! Punteggio finale: ' + score);
+      canClick = false;
+      document.getElementById('startBtn').innerText = 'Avvio';
+      return;
+    }
+    if(playerSeq.length === seq.length) {
+      score += level * 10;
+      setTimeout(nextLevel, 1000);
+    }
+  }
+</script>
+</body>
+</html>
